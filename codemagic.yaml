@@ -1,0 +1,22 @@
+workflows:
+  ios-unsigned:
+    name: Build Unsigned IPA
+    instance_type: mac_mini_m2
+    scripts:
+      - name: Prepare www and iOS
+        script: |
+          mkdir -p www
+          cp index.html sw.js manifest.json www/
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap add ios
+          npx cap sync ios
+      - name: Build Unsigned IPA
+        script: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/Payload
+          cp -r build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -r DARB_Unsigned.ipa Payload
+    artifacts:
+      - ios/App/build/DARB_Unsigned.ipa
